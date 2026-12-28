@@ -146,6 +146,8 @@ class ValidatorAgent:
             return False
         
         search_term = disease_name.lower().replace("'", "").strip()
+        if not search_term:
+            return False
         
         # 1. Check UniProt Comments — search across ALL text fields in DISEASE comments
         comments = uniprot_entry.get("comments", [])
@@ -171,10 +173,18 @@ class ValidatorAgent:
                     db_disease_desc = disease_obj.get("description", "").lower().replace("'", "")
                     db_disease_acr = disease_obj.get("acronym", "").lower().replace("'", "")
                     
-                    # Case-insensitive partial match: user input IN database string OR database string IN user input
-                    if (search_term in db_disease_name or db_disease_name in search_term or
-                        search_term in db_disease_desc or
-                        search_term in db_disease_acr or db_disease_acr in search_term):
+                    # Case-insensitive partial match, but only against fields that
+                    # are actually present. An empty field is a substring of every
+                    # string, so without these guards a missing acronym or name
+                    # matched any disease.
+                    if db_disease_name and (search_term in db_disease_name or db_disease_name in search_term):
+                        return True
+                    if db_disease_desc and search_term in db_disease_desc:
+                        return True
+                    # Acronyms are short, so a substring test gives false matches.
+                    # Accept the acronym only as a whole word of the search term.
+                    if db_disease_acr and (db_disease_acr == search_term or
+                                           db_disease_acr in search_term.split()):
                         return True
         
         # 2. Fallback: Check protein description for disease name mention

@@ -22,8 +22,8 @@ When the Validator rejects an idea, the reason goes into the Proponent's next pr
 - **Drug-target binding is not checked.** APPROVED means the three checks above passed. It does not mean the drug acts on the target or could treat the disease.
 - **Approval status is not checked.** The Proponent is asked for an approved drug, but nothing confirms that it is one.
 - **The language models can still be wrong.** The mechanism, rationale and safety critique are generated text and are not checked against the literature.
-- **The radar chart is only a demo.** "Pathway Overlap" and "Novelty" are random numbers. The other three scores are fixed values based on the Validator status and Skeptic verdict, not measurements.
-- **Disease matching is simple text matching.** A synonym can cause a valid link to be missed, and a short or missing acronym can cause a wrong match.
+- **The radar chart is not a measurement.** Its three scores are fixed values read off the Validator status and the Skeptic verdict, so it only restates those two results in picture form.
+- **Disease matching is simple text matching**, so a synonym or a different spelling can cause a valid link to be missed.
 - **The Skeptic's verdict is read literally.** Only the exact words RISKY or REJECT block an idea, so a verdict written as a full sentence does not. Repeated RISKY or REJECT verdicts on ideas that pass the Validator do not count towards the five-rejection limit.
 
 ## 🏗️ Tech Stack

@@ -1,5 +1,4 @@
 import plotly.graph_objects as go
-import random
 
 # Color palette for multiple drug traces
 TRACE_COLORS = [
@@ -15,24 +14,26 @@ def create_radar_chart(hypotheses_list: list):
     if not hypotheses_list:
         return None
 
-    categories = ['Target Affinity', 'Safety Profile', 'Pathway Overlap', 'Novelty', 'Skeptic Approval']
+    # Only categories that come from an actual check are plotted. Earlier
+    # versions also showed "Pathway Overlap" and "Novelty", which were random
+    # numbers, and therefore meaningless.
+    categories = ['Validator Status', 'Safety Profile', 'Skeptic Approval']
 
     fig = go.Figure()
 
     for i, hypothesis in enumerate(hypotheses_list):
         drug_name = hypothesis.get("drug_name", f"Drug {i+1}")
 
-        # Extract real scores or generate mock scores for the demo
+        # Scores are a simple reading of the Validator status and the Skeptic
+        # verdict. They are not measurements of affinity or safety.
         is_valid = hypothesis.get("validation", {}).get("overall_status") == "APPROVED"
         skeptic_verdict = hypothesis.get("skeptic_verdict", "UNKNOWN")
 
-        score_affinity = 85 if is_valid else 40
+        score_validator = 100 if is_valid else 0
         score_safety = 90 if skeptic_verdict == "SAFE" else (60 if skeptic_verdict == "RISKY" else 20)
-        score_overlap = random.randint(60, 95)
-        score_novelty = random.randint(50, 90)
         score_approval = 95 if skeptic_verdict == "SAFE" else (50 if skeptic_verdict == "RISKY" else 10)
 
-        values = [score_affinity, score_safety, score_overlap, score_novelty, score_approval]
+        values = [score_validator, score_safety, score_approval]
 
         color = TRACE_COLORS[i % len(TRACE_COLORS)]
 
