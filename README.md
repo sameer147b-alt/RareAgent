@@ -1,29 +1,43 @@
-# 🧬 RareAgent: Autonomous Swarm for Orphan Drug Repurposing
+# 🧬 RareAgent: Drug Repurposing Ideas for Rare Diseases
 
-## Abstract
-**RareAgent** is an advanced, multi-agent AI system designed to tackle one of the most challenging problems in modern medicine: orphan diseases. By leveraging an autonomous reasoning "swarm," RareAgent dynamically evaluates existing, FDA-approved drugs to identify novel, viable repurposing candidates for rare genetic disorders. 
+RareAgent is a prototype that uses language models to suggest existing drugs that might be repurposed for a rare disease. One model proposes a drug and a target gene, a second model critiques the idea, and rule-based checks then look up the drug and the gene in public databases.
 
-Through its unique architecture of antagonistic generative agents (Proponent vs. Skeptic) governed by deterministic biological guardrails (Validator), RareAgent synthesizes literature, infers genetic targets, and significantly reduces hallucinations to propose scientifically grounded hypotheses.
+The output is a list of ideas to investigate, not evidence that a drug works. This is a student project. It has not been peer reviewed, benchmarked or tested experimentally, and it must not be used for medical decisions.
 
-## 🚀 Key Features
-- **Multi-Agent Debate Framework**: A generative `Proponent` proposes drug candidates, while an adversarial `Skeptic` aggressively critiques their clinical safety and efficacy.
-- **Deterministic Validation Loop**: A robust `Validator` agent ensures hypotheses are anchored in reality by verifying drug-target-disease linkages against deterministic databases.
-- **Self-Correcting "Taboo List" Memory**: The swarm learns from its mistakes, dynamically ingesting rejection reasons and employing an "Exclusion Memory" to never repeat invalid guesses, forcing the deep exploration of novel biological pathways.
-- **Interactive Visualizations**: Real-time evaluation metrics (Affinity, Safety, Novelty, etc.) are plotted on dynamic Plotly radar charts, overlaying multiple drug candidates for comparative analysis.
-- **High-Speed Inference**: Powered by the Groq LPU engine, enabling the rapid, iterative reasoning cycles critical for multi-agent swarm intelligence.
+## 🔬 How It Works
+1. **Explorer**: Searches UniProt for reviewed human proteins whose disease annotation mentions the disease, and puts them in random order. It also collects up to 50 PubMed IDs, but the later steps do not use them yet.
+2. **Proponent** (language model): Sees up to five of those proteins and proposes one existing drug, a target gene, a mechanism and a rationale.
+3. **Skeptic** (language model): Critiques the idea, focusing on safety, and gives a verdict of SAFE, RISKY or REJECT.
+4. **Validator** (rules only, no language model): Runs the database checks below and marks the idea APPROVED or REJECTED.
+5. **Orchestrator**: Stops at an approved idea whose Skeptic verdict is not RISKY or REJECT. Otherwise it asks the Proponent to try again, and stops after five Validator rejections.
 
-## 🏗️ Architecture & Tech Stack
-- **Orchestration**: [LangGraph](https://python.langchain.com/docs/langgraph/) (Stateful Multi-Agent Graph)
-- **Agent Framework**: [DSPy](https://dspy-docs.vercel.app/) (Declarative Self-Improving Language Models)
-- **LLM Engine**: Groq (Llama 3.3 70B Versatile)
-- **Biological Data Sources**: UniProt REST API, PubChem REST API
-- **User Interface**: [Gradio](https://gradio.app/) with customized Plotly integrations
+When the Validator rejects an idea, the reason goes into the Proponent's next prompt. The prompt also lists the drugs already tried and tells the model not to repeat them.
+
+## ✅ What the Validator Checks
+- The drug name is found in PubChem.
+- The target gene has a reviewed human entry in UniProt.
+- The disease you typed matches that UniProt entry by text: its disease notes, disease name, description or acronym, or the protein's own name.
+
+## ⚠️ Limitations
+- **Drug-target binding is not checked.** APPROVED means the three checks above passed. It does not mean the drug acts on the target or could treat the disease.
+- **Approval status is not checked.** The Proponent is asked for an approved drug, but nothing confirms that it is one.
+- **The language models can still be wrong.** The mechanism, rationale and safety critique are generated text and are not checked against the literature.
+- **The radar chart is only a demo.** "Pathway Overlap" and "Novelty" are random numbers. The other three scores are fixed values based on the Validator status and Skeptic verdict, not measurements.
+- **Disease matching is simple text matching.** A synonym can cause a valid link to be missed, and a short or missing acronym can cause a wrong match.
+- **The Skeptic's verdict is read literally.** Only the exact words RISKY or REJECT block an idea, so a verdict written as a full sentence does not. Repeated RISKY or REJECT verdicts on ideas that pass the Validator do not count towards the five-rejection limit.
+
+## 🏗️ Tech Stack
+- **Workflow**: [LangGraph](https://python.langchain.com/docs/langgraph/)
+- **Prompting**: [DSPy](https://dspy-docs.vercel.app/)
+- **Language model**: Llama 3.3 70B Versatile, through the Groq API
+- **Data sources**: UniProt, PubChem and PubMed (NCBI E-utilities) APIs
+- **Interface**: [Streamlit](https://streamlit.io/) with Plotly charts
 
 ## 🛠️ Installation & Setup
 
 ### 1. Clone the Repository
 ```bash
-git clone https://github.com/your-username/RareAgent.git
+git clone https://github.com/sameer147b-alt/RareAgent.git
 cd RareAgent
 ```
 
@@ -49,15 +63,8 @@ GROQ_API_KEY=gsk_your_api_key_here
 ```
 
 ### 4. Launch the Swarm
-Run the Gradio dashboard:
+Run the Streamlit dashboard:
 ```bash
-python app.py
+streamlit run app.py
 ```
-*Navigate to the local URL provided in the terminal (usually http://127.0.0.1:7860) to launch the swarm interface.*
-
-## 🔬 Swarm Workflow
-1. **Explorer Node**: Receives the target orphan disease and queries biological databases to construct a randomized, prioritized list of associated genetic targets.
-2. **Proponent Node**: Generates a drug repurposing hypothesis by linking an existing drug to an identified genetic target mechanism.
-3. **Skeptic Node**: Critiques the clinical safety and plausibility of the proposed drug.
-4. **Validator Node**: Performs deterministic verification, checking drug identifiers (PubChem) and verifying target-disease linkages (UniProt).
-5. **Orchestrator Node**: Routes the graph. If a hypothesis is rejected, the failure reason is injected directly back into the Proponent's prompt to enforce immediate self-correction. Validated hypotheses are outputted to the user.
+*Navigate to the local URL provided in the terminal (usually http://localhost:8501) to launch the swarm interface.*
